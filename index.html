@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#d9789f"><link rel="manifest" href="manifest.json">
+<title>رفيق الحفظ</title>
+<style>
+:root{--pink:#d9789f;--pale:#fff2f7;--line:#efc6d7;--ink:#573b49}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(#fff7fa,#fceaf1);font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
+header{text-align:center;padding:22px 12px 14px;background:#f8dce7;border-bottom:1px solid var(--line)}
+header h1{margin:0;color:#a94f78;font-size:25px}header p{margin:8px 0 0}
+main{max-width:900px;margin:auto;padding:14px}
+nav{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:10px 0 16px}
+button,.btn{border:0;border-radius:12px;background:var(--pink);color:white;padding:10px 14px;font-size:14px;cursor:pointer}
+nav button{background:#f0c4d5;color:#70475a}nav button.active{background:var(--pink);color:white}
+section.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:0 3px 12px #9d557014}
+h2{font-size:19px;color:#a94f78;margin:3px 0 12px}
+input,textarea,select{font:inherit;border:1px solid var(--line);border-radius:9px;padding:9px;background:#fffafd;color:var(--ink);max-width:100%}
+table{border-collapse:collapse;width:100%;min-width:520px}th,td{border:1px solid var(--line);padding:7px;text-align:center}th{background:#f9e0ea}
+td input{width:100%;min-width:75px;padding:7px}
+.table-wrap{overflow-x:auto}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px}
+.stat{background:var(--pale);border-radius:12px;padding:12px;text-align:center}.stat b{display:block;font-size:23px;color:#b85882}
+label{display:block;margin:8px 0}label input,label textarea,label select{display:block;width:100%;margin-top:5px}
+.hidden{display:none}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.muted{font-size:12px;color:#8b7180}
+</style></head>
+<body>
+<header><h1>رفيق الحفظ</h1><p>وما توفيقي إلا بالله</p></header>
+<main>
+<nav>
+<button class="active" data-tab="plan">جدول الحفظ</button><button data-tab="stats">الإحصائيات</button><button data-tab="test">اختبار الحفظ</button><button data-tab="remind">التذكير</button>
+</nav>
+<section id="plan" class="panel">
+<h2>جدول الحفظ والمراجعة</h2>
+<div class="row"><label>الشهر <input id="month" type="month"></label><button id="export">تصدير الجدول CSV</button><button id="clear">مسح بيانات هذا الشهر</button></div>
+<p class="muted">اكتبي إنجازك في الخانات، وسيُحفظ تلقائياً على هذا الهاتف.</p>
+<div class="table-wrap"><table id="planTable"><thead><tr><th>اليوم</th><th>الجديد</th><th>حزب الجديد</th><th>خمسة جديدة</th><th>خمسة قديمة</th></tr></thead><tbody></tbody></table></div>
+</section>
+<section id="stats" class="panel hidden"><h2>إحصائيات الحفظ</h2><div class="stats" id="statsBox"></div></section>
+<section id="test" class="panel hidden"><h2>اختبار الحفظ</h2>
+<label>السورة <input id="surah" placeholder="اسم السورة"></label><div class="row"><label>من آية <input id="fromAyah" type="number" min="1"></label><label>إلى آية <input id="toAyah" type="number" min="1"></label></div>
+<label>تقييمك <select id="rating"><option>متقن</option><option>جيد جداً</option><option>يحتاج مراجعة</option></select></label>
+<label>ملاحظات <textarea id="notes" rows="2"></textarea></label><button id="saveTest">حفظ نتيجة الاختبار</button><h3>سجل الاختبارات</h3><div id="testHistory"></div>
+</section>
+<section id="remind" class="panel hidden"><h2>التذكير اليومي</h2><label>وقت التذكير <input id="reminderTime" type="time" value="18:00"></label><button id="saveReminder">حفظ وقت التذكير</button><p id="reminderStatus" class="muted">فعّلي الإشعارات إذا طلب الهاتف الإذن.</p><p class="muted">ملاحظة: يعمل التنبيه أثناء بقاء التطبيق مفتوحاً؛ لا يمكن ضمان إشعار في الخلفية أو عند إغلاق التطبيق.</p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id), KEY='rafiq_v2_data';
+let db=JSON.parse(localStorage.getItem(KEY)||'{}');
+const monthNow=()=>new Date().toISOString().slice(0,7);
+$('month').value=monthNow();
+function monthData(){db.months??={};db.months[$('month').value]??={};return db.months[$('month').value]}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderStats()}
+function renderTable(){let body=$('planTable').querySelector('tbody');body.innerHTML='';let data=monthData();for(let day=1;day<=30;day++){let tr=document.createElement('tr');tr.innerHTML=`<th>${day}</th>`;['new','party','fresh','old'].forEach((k)=>{let td=document.createElement('td'),inp=document.createElement('input');inp.value=data[day]?.[k]||'';inp.placeholder='...';inp.addEventListener('input',()=>{data[day]??={};data[day][k]=inp.value;save()});td.append(inp);tr.append(td)});body.append(tr)}renderStats()}
+function renderStats(){let data=monthData(),filled=0,days=0,streak=0;for(let d=1;d<=30;d++){let vals=Object.values(data[d]||{});let n=vals.filter(x=>String(x).trim()).length;filled+=n;if(n)days++}for(let d=30;d>=1;d--){if(Object.values(data[d]||{}).some(x=>String(x).trim()))streak++;else if(streak)break}
+$('statsBox').innerHTML=[['الخانات المعبأة',filled],['الأيام ذات الإنجاز',days],['نسبة التعبئة',Math.round(filled/120*100)+'%'],['أيام متتالية من آخر الشهر',streak]].map(x=>`<div class="stat"><b>${x[1]}</b>${x[0]}</div>`).join('')}
+$('month').addEventListener('change',renderTable);
+$('clear').onclick=()=>{if(confirm('هل تريدين مسح بيانات هذا الشهر؟')){delete db.months[$('month').value];save();renderTable()}};
+$('export').onclick=()=>{let data=monthData(),rows=[['اليوم','الجديد','حزب الجديد','خمسة جديدة','خمسة قديمة']];for(let d=1;d<=30;d++){let x=data[d]||{};rows.push([d,x.new||'',x.party||'',x.fresh||'',x.old||''])}let csv='\ufeff'+rows.map(r=>r.join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='رفيق-الحفظ.csv';a.click();URL.revokeObjectURL(a.href)};
+db.tests??=[];function history(){ $('testHistory').innerHTML=db.tests.slice().reverse().map(t=>`<p>📖 ${t.surah||'—'}: ${t.from||'—'}–${t.to||'—'} | ${t.rating} <span class="muted">${t.date}</span></p>`).join('')||'لا توجد اختبارات بعد.'}
+$('saveTest').onclick=()=>{db.tests??=[];db.tests.push({surah:$('surah').value,from:$('fromAyah').value,to:$('toAyah').value,rating:$('rating').value,notes:$('notes').value,date:new Date().toLocaleDateString('ar')});save();history();$('notes').value=''};
+$('saveReminder').onclick=async()=>{db.reminder=$('reminderTime').value;save();if('Notification'in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}$('reminderStatus').textContent='تم حفظ الوقت. اتركي التطبيق مفتوحاً ليعمل التنبيه.'};
+setInterval(()=>{if(!db.reminder||!('Notification'in window)||Notification.permission!=='granted')return;let now=new Date();let stamp=now.toDateString()+db.reminder;if(now.toTimeString().slice(0,5)===db.reminder&&db.lastReminder!==stamp){new Notification('رفيق الحفظ',{body:'حان وقت الحفظ والمراجعة 🌸'});db.lastReminder=stamp;save()}},30000);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('section.panel').forEach(s=>s.classList.add('hidden'));$(b.dataset.tab).classList.remove('hidden')});
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+renderTable();history();
+</script></body></html>
